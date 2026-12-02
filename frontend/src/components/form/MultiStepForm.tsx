@@ -62,16 +62,20 @@ export function MultiStepForm() {
     if (isSubmitting) return;
     setIsSubmitting(true);
     try {
-      const staffApiUrl = (process.env.NEXT_PUBLIC_SAFEDEAL_STAFF_API_URL ?? "https://safedeal-staff.vercel.app").replace(/\/+$/, "");
       const intakeForm = new FormData();
       intakeForm.append("intake", JSON.stringify({
         personal: formData.step1,
         location: formData.step2,
         deal: formData.step3,
       }));
-      if (formData.step4.tabuFile) intakeForm.append("files", formData.step4.tabuFile);
+      if (formData.step4.tabuFile) {
+        if (formData.step4.tabuFile.size > 4 * 1024 * 1024) {
+          throw new Error("הקובץ שצורף גדול מ-4MB. אנא הקטינו אותו או הסירו אותו (האנליסט יפיק את הנסח עבורכם).");
+        }
+        intakeForm.append("files", formData.step4.tabuFile);
+      }
 
-      const intakeResponse = await fetch(`${staffApiUrl}/api/intake`, { method: "POST", body: intakeForm });
+      const intakeResponse = await fetch("/api/intake", { method: "POST", body: intakeForm });
       const intakeResult = await intakeResponse.json().catch(() => ({})) as { caseNumber?: string; error?: string };
       if (!intakeResponse.ok || !intakeResult.caseNumber) {
         throw new Error(intakeResult.error ?? "לא הצלחנו לשלוח את הבקשה. הפרטים נשארו בטופס — נסו שוב.");
@@ -81,7 +85,11 @@ export function MultiStepForm() {
       setSubmitted(true);
     } catch (err) {
       console.error("Submission error", err);
-      alert(err instanceof Error ? err.message : "לא הצלחנו לשלוח את הבקשה. הפרטים נשארו בטופס — נסו שוב.");
+      const rawMsg = err instanceof Error ? err.message : "";
+      const friendlyMsg = rawMsg === "Failed to fetch" || rawMsg.includes("NetworkError")
+        ? "שגיאת תקשורת מול השרת (בדקו חיבור אינטרנט או שגודל הקובץ אינו עולה על 4MB) — הפרטים נשארו בטופס, נסו שוב."
+        : rawMsg || "לא הצלחנו לשלוח את הבקשה. הפרטים נשארו בטופס — נסו שוב.";
+      alert(friendlyMsg);
     } finally {
       setIsSubmitting(false);
     }

@@ -576,14 +576,20 @@ export function Step3Details({ data, onChange, showErrors }: Props) {
                 להנפקת נסח טאבו באתר משרד המשפטים
               </a>
             )}
-                        <Dropzone
+            <Dropzone
               id="tabu-upload"
               label="גרור לכאן את נסח הטאבו"
-              sublabel="או לחצו לבחירת קובץ · PDF, JPG, PNG, WEBP · עד 20MB"
+              sublabel="או לחצו לבחירת קובץ · PDF, JPG, PNG, WEBP · עד 4MB"
               accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,image/*"
               file={data.step4.tabuFile}
               tag="נסח טאבו"
-              onSelect={(f) => setStep4("tabuFile", f)}
+              onSelect={(f) => {
+                if (f.size > 4 * 1024 * 1024) {
+                  alert("הקובץ גדול מ-4MB. אנא הקטינו את הקובץ או המשיכו ללא קובץ והאנליסט יפיק את הנסח עבורכם.");
+                  return;
+                }
+                setStep4("tabuFile", f);
+              }}
               onRemove={() => setStep4("tabuFile", null)}
             />
           </div>

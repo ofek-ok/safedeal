@@ -45,7 +45,13 @@ export async function POST(request: Request) {
       signal: AbortSignal.timeout(25_000),
     });
 
-    const data = await upstream.json().catch(() => ({})) as Record<string, unknown>;
+    const data = await upstream.json().catch(() => null) as Record<string, unknown> | null;
+    if (!data) {
+      return NextResponse.json(
+        { error: `שגיאת שרת (${upstream.status}). נסו לשלוח שוב או ללא קובץ מצורף.` },
+        { status: upstream.status >= 400 ? upstream.status : 502 }
+      );
+    }
     return NextResponse.json(data, { status: upstream.status });
   } catch (error) {
     console.error("Frontend /api/intake proxy error:", error);

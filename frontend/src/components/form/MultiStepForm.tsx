@@ -78,7 +78,12 @@ export function MultiStepForm() {
       const intakeResponse = await fetch("/api/intake", { method: "POST", body: intakeForm });
       const intakeResult = await intakeResponse.json().catch(() => ({})) as { caseNumber?: string; error?: string };
       if (!intakeResponse.ok || !intakeResult.caseNumber) {
-        throw new Error(intakeResult.error ?? "לא הצלחנו לשלוח את הבקשה. הפרטים נשארו בטופס — נסו שוב.");
+        const fallback = intakeResponse.status === 413
+          ? "הקובץ המצורף גדול מדי (מעל 4MB). הקטינו את הקובץ או שלחו ללא קובץ."
+          : intakeResponse.status === 403
+          ? "הרשת/הארגון חסם את שליחת הטופס (שגיאה 403). נסו מרשת פרטית או מהנייד."
+          : `לא הצלחנו לשלוח את הבקשה (קוד ${intakeResponse.status}). הפרטים נשארו בטופס — נסו שוב.`;
+        throw new Error(intakeResult.error ?? fallback);
       }
 
       setIntakeCaseNumber(intakeResult.caseNumber);
